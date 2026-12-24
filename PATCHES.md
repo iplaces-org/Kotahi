@@ -741,3 +741,18 @@ now reads alternate identifiers from the REST `identifiers` key too.
 
 Trade-off: an alternate identifier or shaped location that exists only at
 DataCite can't be removed from Kotahi; remove it at DataCite (Fabrica).
+
+## Patch 42 — decision emails can carry the editor's note (2026-12-24)
+
+The event "Accept, Revise or Reject verdict" is one event for all three
+verdicts, and email templates had no way to tell them apart or to show the
+editor's decision text. New template variables, for that event only:
+
+- `{{{ decisionNote }}}`: the "Decision" text (HTML, so three braces). Empty
+  when there is none or when the decision form hides it from authors.
+- `{{#if isAccept}}`, `{{#if isRevise}}`, `{{#if isReject}}`, each closed with
+  `{{/if}}`: text for one verdict only. They work in the subject too.
+
+Files: `manuscript.controllers.js` (`getDecisionNoteForAuthor`, `makeDecision`)
+and `handlebars.service.js`, both already overlaid. The email itself is set per
+station in Configuration > Notification Templates and Notification Events.

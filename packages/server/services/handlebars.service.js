@@ -33,6 +33,7 @@ const HANDLEBARS_NON_FORM_VARIABLES = [
   { label: 'Station Name', value: 'brandName' }, // iplaces: station branding
   { label: 'Submission link (author view)', value: 'manuscriptSubmitLink', type: 'link' }, // iplaces
   { label: 'Decision link (editor view)', value: 'manuscriptDecisionLink', type: 'link' }, // iplaces
+  { label: 'Decision note (from the editor)', value: 'decisionNote', type: 'link' }, // iplaces Patch 42: 'link' = unescaped {{{ }}}, the note is HTML
 ].map(v => ({ ...v, form: 'common', type: v.type || 'text' }))
 
 const EDITORS_DATA_VARIABLES = [
@@ -213,6 +214,10 @@ const processData = async (data, groupId) => {
     brandName,
     user,
     ...rest,
+    // iplaces Patch 42: {{#if isRevise}}...{{/if}} in the decision email
+    isAccept: rest.decision === 'accept',
+    isRevise: rest.decision === 'revise',
+    isReject: rest.decision === 'reject',
     ...recipientData,
     ...manuscriptData,
     ...editorsData,
