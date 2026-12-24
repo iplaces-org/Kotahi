@@ -73,6 +73,7 @@ const {
 
 const {
   deepMergeObjectsReplacingArrays,
+  ensureJsonIsParsed,
   objIf,
 } = require('../../utils/objectUtils')
 
@@ -824,6 +825,28 @@ const importManuscripts = async (groupId, ctx) => {
   return importsSucceeded && semanticScholarSucceeded
 }
 
+/** iplaces Patch 42: the editor's decision text (HTML), for {{{ decisionNote }}}
+ * in the decision email. Empty if there is none, or if the author may not see it.
+ * Never throws: a missing note must not stop the decision being saved. */
+const getDecisionNoteForAuthor = async manuscript => {
+  try {
+    const decisionReview = manuscript.reviews?.find(r => r.isDecision)
+    if (!decisionReview || decisionReview.isHiddenFromAuthor) return ''
+
+    const { decisionForm } = await getActiveForms(manuscript.groupId)
+
+    const isHidden = decisionForm?.structure?.children?.some(
+      f => f.name === 'comment' && f.hideFromAuthors === 'true',
+    )
+
+    if (isHidden) return ''
+    return ensureJsonIsParsed(decisionReview.jsonData)?.comment || ''
+  } catch (error) {
+    logger.error('Could not read the decision note for the email', error)
+    return ''
+  }
+}
+
 const makeDecision = async (id, decisionKey, userId) => {
   const manuscript = await Manuscript.query()
     .findById(id)
@@ -877,6 +900,7 @@ const makeDecision = async (id, decisionKey, userId) => {
       seekEvent(eventName, {
         manuscript,
         decision: decisionKey,
+        decisionNote: await getDecisionNoteForAuthor(manuscript), // iplaces Patch 42
         currentUser: currentUser?.username,
         context: { recipient: recipientEmail, messageContent },
         groupId: manuscript.groupId,
